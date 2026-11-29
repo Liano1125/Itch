@@ -73,6 +73,7 @@ on:
       - feat/v4-auth-session-registry-lifecycle
       - feat/v4-account-library-catalog-projection
       - feat/v4-personal-library-runtime-bridge
+      - feat/v4-account-library-catalog-projection
   pull_request:
     branches:
       - design/v4-migration-journal-recovery
@@ -152,6 +153,9 @@ on:
       - feat/v4-authenticated-account-registry-bridge
       - feat/v4-atomic-library-add-flow-followup
       - feat/v4-auth-session-registry-lifecycle
+      # Stacked personal-library projection PRs target these branches.
+      - feat/v4-personal-library-runtime-bridge
+      - feat/v4-account-library-catalog-projection
   workflow_dispatch:
 
 # Prevent parallel builds from racing while replacing the same nightly Release assets.
