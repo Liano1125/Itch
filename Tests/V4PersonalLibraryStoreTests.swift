@@ -35,14 +35,14 @@ final class V4PersonalLibraryStoreTests: XCTestCase {
 
         let store = V4PersonalLibraryStore(dependencies: dependencies)
         let dateA = Date(timeIntervalSince1970: 1_800_000_100)
-        try store.upsert(StoredAccountLibraryEntry(
+        try store.addToLibrary(StoredAccountLibraryEntry(
             gameID: "shared-game",
             status: "playing",
             isFavorite: true,
             notes: "A private note",
             addedAt: dateA,
             updatedAt: dateA
-        ))
+        ), initialEventKey: "account-a-initial")
         XCTAssertEqual(store.entries.map(\.notes), ["A private note"])
 
         let accountB = ItchAccountIdentity(itchUserID: 8202, username: "account-b")
@@ -54,14 +54,14 @@ final class V4PersonalLibraryStoreTests: XCTestCase {
         XCTAssertTrue(store.entries.isEmpty)
 
         let dateB = Date(timeIntervalSince1970: 1_800_000_200)
-        try store.upsert(StoredAccountLibraryEntry(
+        try store.addToLibrary(StoredAccountLibraryEntry(
             gameID: "shared-game",
             status: "completed",
             isFavorite: false,
             notes: "B private note",
             addedAt: dateB,
             updatedAt: dateB
-        ))
+        ), initialEventKey: "account-b-initial")
         XCTAssertEqual(store.entries.map(\.notes), ["B private note"])
         try store.upsertCollection(collectionKey: "favorites", title: "B Favorites")
         try store.addGameToCollection(collectionKey: "favorites", gameID: "shared-game")
