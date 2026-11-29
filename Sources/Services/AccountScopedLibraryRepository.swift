@@ -46,6 +46,8 @@ final class AccountScopedLibraryRepository {
     enum RepositoryError: LocalizedError {
         case invalidAccountID
         case missingGame(String)
+        case missingLibraryEntry(String)
+        case statusChangeRequiresHistory(String)
         case duplicateEntry(String)
 
         var errorDescription: String? {
@@ -54,6 +56,10 @@ final class AccountScopedLibraryRepository {
                 return "An authenticated itch account ID is required."
             case .missingGame(let id):
                 return "Cannot add missing shared game \(id) to an account library."
+            case .missingLibraryEntry(let id):
+                return "The game \(id) is not in this account's library. Use addToLibrary for first-time membership."
+            case .statusChangeRequiresHistory(let id):
+                return "The status for game \(id) must be changed through changeStatus so its history is recorded."
             case .duplicateEntry(let id):
                 return "Multiple library entries exist for game \(id) in this account."
             }
@@ -84,6 +90,7 @@ final class AccountScopedLibraryRepository {
         eventKey: String,
         at date: Date = .now
     ) throws {
+        try V4AccountRegistryGuard.requireRegisteredAccount(accountID, in: context)
         let scope = accountID
         let currentRows = try context.fetch(FetchDescriptor<ItchPocketSchemaV4.DBLibraryEntry>(
             predicate: #Predicate { $0.accountID == scope && $0.gameID == gameID }
@@ -96,14 +103,8 @@ final class AccountScopedLibraryRepository {
         guard previousStatus != toStatus else { return }
 
         do {
-            try upsertEntry(StoredAccountLibraryEntry(
-                gameID: gameID,
-                status: toStatus,
-                isFavorite: current.isFavorite,
-                notes: current.notes,
-                addedAt: current.addedAt,
-                updatedAt: date
-            ), save: false)
+            current.status = toStatus
+            current.updatedAt = date
             try recordStatusEvent(
                 eventKey: eventKey,
                 gameID: gameID,
@@ -150,8 +151,22 @@ final class AccountScopedLibraryRepository {
         ))
         guard existing.isEmpty else { throw RepositoryError.duplicateEntry(entry.gameID) }
 
+        let gameID = entry.gameID
+        let gameRows = try context.fetch(FetchDescriptor<DBGame>(
+            predicate: #Predicate { $0.id == gameID }
+        ))
+        guard !gameRows.isEmpty else { throw RepositoryError.missingGame(gameID) }
+
         do {
-            try upsertEntry(entry, save: false)
+            context.insert(ItchPocketSchemaV4.DBLibraryEntry(
+                accountID: accountID,
+                gameID: entry.gameID,
+                status: entry.status,
+                isFavorite: entry.isFavorite,
+                notes: entry.notes,
+                addedAt: entry.addedAt,
+                updatedAt: entry.updatedAt
+            ))
             try recordStatusEvent(
                 eventKey: eventKey,
                 gameID: entry.gameID,
@@ -182,23 +197,13 @@ final class AccountScopedLibraryRepository {
         )
         let matches = try context.fetch(descriptor)
         guard matches.count <= 1 else { throw RepositoryError.duplicateEntry(gameID) }
-
-        let row: ItchPocketSchemaV4.DBLibraryEntry
-        if let existing = matches.first {
-            row = existing
-        } else {
-            row = ItchPocketSchemaV4.DBLibraryEntry(
-                accountID: accountID,
-                gameID: gameID,
-                status: entry.status,
-                isFavorite: entry.isFavorite,
-                notes: entry.notes,
-                addedAt: entry.addedAt,
-                updatedAt: entry.updatedAt
-            )
-            context.insert(row)
+        guard let row = matches.first else {
+            throw RepositoryError.missingLibraryEntry(gameID)
         }
-        row.status = entry.status
+        guard row.status == entry.status else {
+            throw RepositoryError.statusChangeRequiresHistory(gameID)
+        }
+
         row.isFavorite = entry.isFavorite
         row.notes = entry.notes
         row.addedAt = entry.addedAt
