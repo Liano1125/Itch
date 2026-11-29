@@ -159,14 +159,14 @@ final class DatabaseV4AccountModelTests: XCTestCase {
         let accountB = try AccountScopedLibraryRepository(context: context, accountID: "itch:202")
         let now = Date(timeIntervalSince1970: 1_700_000_000)
 
-        try accountA.upsertEntry(StoredAccountLibraryEntry(
+        try accountA.addEntryWithInitialStatus(StoredAccountLibraryEntry(
             gameID: "shared-game", status: "playing", isFavorite: true,
             notes: "A only", addedAt: now, updatedAt: now
-        ))
-        try accountB.upsertEntry(StoredAccountLibraryEntry(
+        ), eventKey: "account-a-initial-playing")
+        try accountB.addEntryWithInitialStatus(StoredAccountLibraryEntry(
             gameID: "shared-game", status: "completed", isFavorite: false,
             notes: "B only", addedAt: now, updatedAt: now
-        ))
+        ), eventKey: "account-b-initial-completed")
 
         XCTAssertEqual(try accountA.loadEntries().map(\.notes), ["A only"])
         XCTAssertEqual(try accountB.loadEntries().map(\.notes), ["B only"])
