@@ -151,7 +151,6 @@ final class AccountScopedLibraryRepository {
         ))
         guard existing.isEmpty else { throw RepositoryError.duplicateEntry(entry.gameID) }
 
-        let gameID = entry.gameID
         let gameRows = try context.fetch(FetchDescriptor<DBGame>(
             predicate: #Predicate { $0.id == gameID }
         ))
