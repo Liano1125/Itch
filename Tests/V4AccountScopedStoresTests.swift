@@ -133,20 +133,20 @@ final class V4AccountScopedStoresTests: XCTestCase {
         let firstDate = Date(timeIntervalSince1970: 1_800_000_300)
 
         try activate(7301, session: session, dependencies: dependencies)
-        try store.upsert(StoredAccountLibraryEntry(
+        try store.addToLibrary(StoredAccountLibraryEntry(
             gameID: "shared-game", status: "playing", isFavorite: true,
             notes: "A private note", addedAt: firstDate, updatedAt: firstDate
-        ))
+        ), initialEventKey: "account-a-initial-playing")
         XCTAssertEqual(try XCTUnwrap(store.entries.first).status, "playing")
         XCTAssertEqual(try XCTUnwrap(store.entries.first).notes, "A private note")
 
         try activate(7302, session: session, dependencies: dependencies)
         try store.reload()
         XCTAssertTrue(store.entries.isEmpty)
-        try store.upsert(StoredAccountLibraryEntry(
+        try store.addToLibrary(StoredAccountLibraryEntry(
             gameID: "shared-game", status: "completed", isFavorite: false,
             notes: "B private note", addedAt: firstDate, updatedAt: firstDate
-        ))
+        ), initialEventKey: "account-b-initial-completed")
         XCTAssertEqual(try XCTUnwrap(store.entries.first).status, "completed")
 
         try activate(7301, session: session, dependencies: dependencies)
@@ -245,10 +245,10 @@ final class V4AccountScopedStoresTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 1_800_000_500)
 
         try activate(7501, session: session, dependencies: dependencies)
-        try store.upsert(StoredAccountLibraryEntry(
+        try store.addToLibrary(StoredAccountLibraryEntry(
             gameID: "shared-game", status: "playing", isFavorite: true,
             notes: "keep me", addedAt: now, updatedAt: now
-        ))
+        ), initialEventKey: "status-initial-playing")
 
         try store.changeStatus(
             gameID: "shared-game", toStatus: "completed",
