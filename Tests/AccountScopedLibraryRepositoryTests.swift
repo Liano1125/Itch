@@ -206,14 +206,14 @@ final class AccountScopedLibraryRepositoryTests: XCTestCase {
         let unchanged = try XCTUnwrap(repository.loadEntries().first)
         XCTAssertEqual(unchanged.status, "playing")
         XCTAssertEqual(unchanged.notes, "before")
-        XCTAssertEqual(try repository.loadStatusEvents().map(\\.eventKey), ["history-initial"])
+        XCTAssertEqual(try repository.loadStatusEvents().map(\.eventKey), ["history-initial"])
 
         try repository.upsertEntry(StoredAccountLibraryEntry(
             gameID: "history-game", status: "playing", isFavorite: true, notes: "edited",
             addedAt: now, updatedAt: now.addingTimeInterval(120)
         ))
         XCTAssertEqual(try repository.loadEntries().first?.notes, "edited")
-        XCTAssertEqual(try repository.loadStatusEvents().map(\\.eventKey), ["history-initial"])
+        XCTAssertEqual(try repository.loadStatusEvents().map(\.eventKey), ["history-initial"])
 
         try repository.changeStatus(
             gameID: "history-game",
@@ -222,7 +222,7 @@ final class AccountScopedLibraryRepositoryTests: XCTestCase {
             at: now.addingTimeInterval(180)
         )
         XCTAssertEqual(try repository.loadEntries().first?.status, "completed")
-        XCTAssertEqual(try repository.loadStatusEvents().map(\\.eventKey), [
+        XCTAssertEqual(try repository.loadStatusEvents().map(\.eventKey), [
             "history-completed", "history-initial"
         ].sorted())
     }
