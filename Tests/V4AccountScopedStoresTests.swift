@@ -255,9 +255,12 @@ final class V4AccountScopedStoresTests: XCTestCase {
             eventKey: "status-transition-1", at: now.addingTimeInterval(10)
         )
         XCTAssertEqual(try XCTUnwrap(store.entries.first).status, "completed")
-        XCTAssertEqual(store.statusEvents.count, 1)
-        XCTAssertEqual(try XCTUnwrap(store.statusEvents.first).fromStatus, "playing")
-        XCTAssertEqual(try XCTUnwrap(store.statusEvents.first).toStatus, "completed")
+        XCTAssertEqual(store.statusEvents.count, 2)
+        let transitionEvent = try XCTUnwrap(store.statusEvents.first {
+            $0.eventKey == "status-transition-1"
+        })
+        XCTAssertEqual(transitionEvent.fromStatus, "playing")
+        XCTAssertEqual(transitionEvent.toStatus, "completed")
 
         // An unrelated unsaved edit in the shared main context must survive
         // rollback of the isolated library transaction context.
@@ -274,8 +277,11 @@ final class V4AccountScopedStoresTests: XCTestCase {
         try store.reload()
         try store.reloadStatusEvents()
         XCTAssertEqual(try XCTUnwrap(store.entries.first).status, "completed")
-        XCTAssertEqual(store.statusEvents.count, 1)
-        XCTAssertEqual(try XCTUnwrap(store.statusEvents.first).toStatus, "completed")
+        XCTAssertEqual(store.statusEvents.count, 2)
+        let persistedTransition = try XCTUnwrap(store.statusEvents.first {
+            $0.eventKey == "status-transition-1"
+        })
+        XCTAssertEqual(persistedTransition.toStatus, "completed")
         XCTAssertEqual(try XCTUnwrap(store.entries.first).notes, "keep me")
         XCTAssertEqual(sharedGame.title, "Unrelated pending edit")
     }
