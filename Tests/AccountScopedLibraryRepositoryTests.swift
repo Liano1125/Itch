@@ -180,7 +180,8 @@ final class AccountScopedLibraryRepositoryTests: XCTestCase {
             gameID: "history-game", status: "playing", isFavorite: false, notes: "",
             addedAt: now, updatedAt: now
         ))) { error in
-            guard case AccountScopedLibraryRepository.RepositoryError.missingLibraryEntry("history-game") = error else {
+            guard let repositoryError = error as? AccountScopedLibraryRepository.RepositoryError,
+                  case .missingLibraryEntry("history-game") = repositoryError else {
                 return XCTFail("Expected missingLibraryEntry, got \(error)")
             }
         }
@@ -198,7 +199,8 @@ final class AccountScopedLibraryRepositoryTests: XCTestCase {
             gameID: "history-game", status: "completed", isFavorite: true, notes: "after",
             addedAt: now, updatedAt: now.addingTimeInterval(60)
         ))) { error in
-            guard case AccountScopedLibraryRepository.RepositoryError.statusChangeRequiresHistory("history-game") = error else {
+            guard let repositoryError = error as? AccountScopedLibraryRepository.RepositoryError,
+                  case .statusChangeRequiresHistory("history-game") = repositoryError else {
                 return XCTFail("Expected statusChangeRequiresHistory, got \(error)")
             }
         }
