@@ -74,6 +74,7 @@ on:
       - feat/v4-personal-library-runtime-bridge
       - feat/v4-account-library-catalog-projection
       - feat/v4-library-catalog-mutation-sync
+      - fix/v4-library-status-history-invariants
   pull_request:
     branches:
       - design/v4-migration-journal-recovery
@@ -156,6 +157,7 @@ on:
       # Stacked personal-library projection PRs target these branches.
       - feat/v4-personal-library-runtime-bridge
       - feat/v4-account-library-catalog-projection
+      - feat/v4-library-catalog-mutation-sync
   workflow_dispatch:
 
 # Prevent parallel builds from racing while replacing the same nightly Release assets.
