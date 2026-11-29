@@ -2,8 +2,7 @@ import Combine
 import Foundation
 
 /// Keeps the V4 account registry and its account-scoped library projection
-/// synchronized with the authenticated itch session while production UI/data
-/// stores remain on V3.
+/// synchronized with the authenticated itch session for the V4 production runtime.
 @MainActor
 final class V4AuthenticationLifecycleCoordinator: ObservableObject {
     @Published private(set) var registeredAccountID: String?
@@ -17,7 +16,7 @@ final class V4AuthenticationLifecycleCoordinator: ObservableObject {
 
     init(
         makeDependencies: @escaping DependenciesFactory = { session in
-            try V4AppDependencies.open(session: session)
+            try V4AppDependencies.openForProductionActivation(session: session)
         }
     ) {
         self.makeDependencies = makeDependencies
