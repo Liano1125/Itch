@@ -93,7 +93,7 @@ final class V4PersonalLibraryStoreTests: XCTestCase {
             toStatus: "playing"
         )
         XCTAssertEqual(store.collectionItems.map(\.gameID), ["shared-game"])
-        XCTAssertEqual(store.statusEvents.map(\.eventKey), ["account-a-status"])
+        XCTAssertEqual(store.statusEvents.map(\.eventKey), ["account-a-initial", "account-a-status"].sorted())
 
         try store.remove(gameID: "shared-game")
         XCTAssertTrue(store.entries.isEmpty)
@@ -107,7 +107,7 @@ final class V4PersonalLibraryStoreTests: XCTestCase {
         try store.reloadStatusEvents()
         XCTAssertEqual(store.entries.map(\.notes), ["B private note"])
         XCTAssertEqual(store.collectionItems.map(\.gameID), ["shared-game"])
-        XCTAssertEqual(store.statusEvents.map(\.eventKey), ["account-b-status"])
+        XCTAssertEqual(store.statusEvents.map(\.eventKey), ["account-b-initial", "account-b-status"].sorted())
     }
 
     @MainActor
