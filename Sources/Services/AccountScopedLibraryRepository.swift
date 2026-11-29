@@ -96,7 +96,7 @@ final class AccountScopedLibraryRepository {
             predicate: #Predicate { $0.accountID == scope && $0.gameID == gameID }
         ))
         guard currentRows.count == 1, let current = currentRows.first else {
-            if currentRows.isEmpty { throw RepositoryError.missingGame(gameID) }
+            if currentRows.isEmpty { throw RepositoryError.missingLibraryEntry(gameID) }
             throw RepositoryError.duplicateEntry(gameID)
         }
         let previousStatus = current.status
