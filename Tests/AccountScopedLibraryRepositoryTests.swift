@@ -166,6 +166,68 @@ final class AccountScopedLibraryRepositoryTests: XCTestCase {
     }
 
     @MainActor
+    func testUpsertCannotCreateMembershipOrChangeStatusWithoutHistory() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        context.insert(DBAccount(itchUserID: 404, username: "history-guard"))
+        context.insert(DBGame(id: "history-game", title: "History Game"))
+        try context.save()
+
+        let repository = try AccountScopedLibraryRepository(context: context, accountID: "itch:404")
+        let now = Date(timeIntervalSince1970: 1_800_000_700)
+
+        XCTAssertThrowsError(try repository.upsertEntry(StoredAccountLibraryEntry(
+            gameID: "history-game", status: "playing", isFavorite: false, notes: "",
+            addedAt: now, updatedAt: now
+        ))) { error in
+            guard case AccountScopedLibraryRepository.RepositoryError.missingLibraryEntry("history-game") = error else {
+                return XCTFail("Expected missingLibraryEntry, got \(error)")
+            }
+        }
+        XCTAssertTrue(try repository.loadEntries().isEmpty)
+
+        try repository.addEntryWithInitialStatus(
+            StoredAccountLibraryEntry(
+                gameID: "history-game", status: "playing", isFavorite: false, notes: "before",
+                addedAt: now, updatedAt: now
+            ),
+            eventKey: "history-initial"
+        )
+
+        XCTAssertThrowsError(try repository.upsertEntry(StoredAccountLibraryEntry(
+            gameID: "history-game", status: "completed", isFavorite: true, notes: "after",
+            addedAt: now, updatedAt: now.addingTimeInterval(60)
+        ))) { error in
+            guard case AccountScopedLibraryRepository.RepositoryError.statusChangeRequiresHistory("history-game") = error else {
+                return XCTFail("Expected statusChangeRequiresHistory, got \(error)")
+            }
+        }
+
+        let unchanged = try XCTUnwrap(repository.loadEntries().first)
+        XCTAssertEqual(unchanged.status, "playing")
+        XCTAssertEqual(unchanged.notes, "before")
+        XCTAssertEqual(try repository.loadStatusEvents().map(\\.eventKey), ["history-initial"])
+
+        try repository.upsertEntry(StoredAccountLibraryEntry(
+            gameID: "history-game", status: "playing", isFavorite: true, notes: "edited",
+            addedAt: now, updatedAt: now.addingTimeInterval(120)
+        ))
+        XCTAssertEqual(try repository.loadEntries().first?.notes, "edited")
+        XCTAssertEqual(try repository.loadStatusEvents().map(\\.eventKey), ["history-initial"])
+
+        try repository.changeStatus(
+            gameID: "history-game",
+            toStatus: "completed",
+            eventKey: "history-completed",
+            at: now.addingTimeInterval(180)
+        )
+        XCTAssertEqual(try repository.loadEntries().first?.status, "completed")
+        XCTAssertEqual(try repository.loadStatusEvents().map(\\.eventKey), [
+            "history-completed", "history-initial"
+        ].sorted())
+    }
+
+    @MainActor
     func testRemovingLibraryEntryAlsoRemovesOnlyThatAccountsMembershipsAndHistory() throws {
         let container = try makeContainer()
         let context = container.mainContext
@@ -178,14 +240,14 @@ final class AccountScopedLibraryRepositoryTests: XCTestCase {
         let accountB = try AccountScopedLibraryRepository(context: context, accountID: "itch:202")
         let now = Date(timeIntervalSince1970: 1_800_000_600)
 
-        try accountA.upsertEntry(StoredAccountLibraryEntry(
+        try accountA.addEntryWithInitialStatus(StoredAccountLibraryEntry(
             gameID: "shared-game", status: "playing", isFavorite: true, notes: "A note",
             addedAt: now, updatedAt: now
-        ))
-        try accountB.upsertEntry(StoredAccountLibraryEntry(
+        ), eventKey: "a-initial")
+        try accountB.addEntryWithInitialStatus(StoredAccountLibraryEntry(
             gameID: "shared-game", status: "completed", isFavorite: false, notes: "B note",
             addedAt: now, updatedAt: now
-        ))
+        ), eventKey: "b-initial")
         try accountA.upsertCollection(collectionKey: "favorites", title: "A Favorites")
         try accountB.upsertCollection(collectionKey: "favorites", title: "B Favorites")
         try accountA.addGameToCollection(collectionKey: "favorites", gameID: "shared-game")
