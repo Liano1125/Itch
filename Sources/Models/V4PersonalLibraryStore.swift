@@ -53,6 +53,7 @@ final class V4PersonalLibraryStore: ObservableObject {
         try repository.addEntryWithInitialStatus(entry, eventKey: initialEventKey)
         try validateCurrent(request)
         try reload()
+        try reloadLibraryGames()
         try reloadStatusEvents()
     }
 
@@ -61,6 +62,7 @@ final class V4PersonalLibraryStore: ObservableObject {
         try repository.upsertEntry(entry)
         try validateCurrent(request)
         try reload()
+        try reloadLibraryGames()
     }
 
     func remove(gameID: String) throws {
@@ -68,6 +70,7 @@ final class V4PersonalLibraryStore: ObservableObject {
         try repository.removeEntry(gameID: gameID)
         try validateCurrent(request)
         try reload()
+        try reloadLibraryGames()
         // The repository removes these account-owned rows in the same save
         // boundary. Keep the already-published projections in sync as well.
         collectionItems.removeAll { $0.gameID == gameID }
@@ -86,6 +89,7 @@ final class V4PersonalLibraryStore: ObservableObject {
         )
         try validateCurrent(request)
         try reload()
+        try reloadLibraryGames()
         try reloadStatusEvents()
     }
 

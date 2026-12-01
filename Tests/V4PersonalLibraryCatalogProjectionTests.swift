@@ -108,6 +108,77 @@ final class V4PersonalLibraryCatalogProjectionTests: XCTestCase {
         XCTAssertEqual(reloadedA.notes, "Private A note")
     }
 
+
+    @MainActor
+    func testLibraryMutationsRefreshPublishedCatalogProjection() throws {
+        let supportDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("itchPocket-v4-library-mutation-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: supportDirectory,
+            withIntermediateDirectories: true
+        )
+        defer { try? FileManager.default.removeItem(at: supportDirectory) }
+
+        let session = ItchAccountSession()
+        let dependencies = try V4AppDependencies.open(in: supportDirectory, session: session)
+        let context = dependencies.modelContext
+        context.insert(DBGame(
+            id: "mutation-game",
+            title: "Mutation Game",
+            gameURL: "https://example.itch.io/mutation-game",
+            coverURL: "https://example.com/mutation-cover.jpg",
+            engine: "Ren'Py",
+            developerID: nil
+        ))
+        try context.save()
+
+        session.activate(ItchAccountIdentity(itchUserID: 9404, username: "mutation-account"))
+        let request = try XCTUnwrap(session.captureRequestContext())
+        _ = try dependencies.recordAuthenticatedSession(request)
+        let store = dependencies.makePersonalLibraryStore()
+        let date = Date(timeIntervalSince1970: 1_810_000_300)
+
+        try store.addToLibrary(
+            StoredAccountLibraryEntry(
+                gameID: "mutation-game",
+                status: "playing",
+                isFavorite: false,
+                notes: "Initial note",
+                addedAt: date,
+                updatedAt: date
+            ),
+            initialEventKey: "mutation-initial"
+        )
+
+        var projected = try XCTUnwrap(store.libraryGames.first)
+        XCTAssertEqual(projected.status, "playing")
+        XCTAssertEqual(projected.notes, "Initial note")
+        XCTAssertFalse(projected.isFavorite)
+
+        try store.upsert(StoredAccountLibraryEntry(
+            gameID: "mutation-game",
+            status: "playing",
+            isFavorite: true,
+            notes: "Edited note",
+            addedAt: date,
+            updatedAt: date.addingTimeInterval(60)
+        ))
+        projected = try XCTUnwrap(store.libraryGames.first)
+        XCTAssertTrue(projected.isFavorite)
+        XCTAssertEqual(projected.notes, "Edited note")
+
+        try store.changeStatus(
+            gameID: "mutation-game",
+            toStatus: "completed",
+            eventKey: "mutation-completed"
+        )
+        projected = try XCTUnwrap(store.libraryGames.first)
+        XCTAssertEqual(projected.status, "completed")
+
+        try store.remove(gameID: "mutation-game")
+        XCTAssertTrue(store.libraryGames.isEmpty)
+    }
+
     @MainActor
     func testLibraryCatalogProjectionRejectsRemovedAccount() throws {
         let supportDirectory = FileManager.default.temporaryDirectory
