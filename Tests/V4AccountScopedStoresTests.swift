@@ -133,20 +133,20 @@ final class V4AccountScopedStoresTests: XCTestCase {
         let firstDate = Date(timeIntervalSince1970: 1_800_000_300)
 
         try activate(7301, session: session, dependencies: dependencies)
-        try store.upsert(StoredAccountLibraryEntry(
+        try store.addToLibrary(StoredAccountLibraryEntry(
             gameID: "shared-game", status: "playing", isFavorite: true,
             notes: "A private note", addedAt: firstDate, updatedAt: firstDate
-        ))
+        ), initialEventKey: "account-a-initial-playing")
         XCTAssertEqual(try XCTUnwrap(store.entries.first).status, "playing")
         XCTAssertEqual(try XCTUnwrap(store.entries.first).notes, "A private note")
 
         try activate(7302, session: session, dependencies: dependencies)
         try store.reload()
         XCTAssertTrue(store.entries.isEmpty)
-        try store.upsert(StoredAccountLibraryEntry(
+        try store.addToLibrary(StoredAccountLibraryEntry(
             gameID: "shared-game", status: "completed", isFavorite: false,
             notes: "B private note", addedAt: firstDate, updatedAt: firstDate
-        ))
+        ), initialEventKey: "account-b-initial-completed")
         XCTAssertEqual(try XCTUnwrap(store.entries.first).status, "completed")
 
         try activate(7301, session: session, dependencies: dependencies)
@@ -245,19 +245,22 @@ final class V4AccountScopedStoresTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 1_800_000_500)
 
         try activate(7501, session: session, dependencies: dependencies)
-        try store.upsert(StoredAccountLibraryEntry(
+        try store.addToLibrary(StoredAccountLibraryEntry(
             gameID: "shared-game", status: "playing", isFavorite: true,
             notes: "keep me", addedAt: now, updatedAt: now
-        ))
+        ), initialEventKey: "status-initial-playing")
 
         try store.changeStatus(
             gameID: "shared-game", toStatus: "completed",
             eventKey: "status-transition-1", at: now.addingTimeInterval(10)
         )
         XCTAssertEqual(try XCTUnwrap(store.entries.first).status, "completed")
-        XCTAssertEqual(store.statusEvents.count, 1)
-        XCTAssertEqual(try XCTUnwrap(store.statusEvents.first).fromStatus, "playing")
-        XCTAssertEqual(try XCTUnwrap(store.statusEvents.first).toStatus, "completed")
+        XCTAssertEqual(store.statusEvents.count, 2)
+        let transitionEvent = try XCTUnwrap(store.statusEvents.first {
+            $0.eventKey == "status-transition-1"
+        })
+        XCTAssertEqual(transitionEvent.fromStatus, "playing")
+        XCTAssertEqual(transitionEvent.toStatus, "completed")
 
         // An unrelated unsaved edit in the shared main context must survive
         // rollback of the isolated library transaction context.
@@ -274,8 +277,11 @@ final class V4AccountScopedStoresTests: XCTestCase {
         try store.reload()
         try store.reloadStatusEvents()
         XCTAssertEqual(try XCTUnwrap(store.entries.first).status, "completed")
-        XCTAssertEqual(store.statusEvents.count, 1)
-        XCTAssertEqual(try XCTUnwrap(store.statusEvents.first).toStatus, "completed")
+        XCTAssertEqual(store.statusEvents.count, 2)
+        let persistedTransition = try XCTUnwrap(store.statusEvents.first {
+            $0.eventKey == "status-transition-1"
+        })
+        XCTAssertEqual(persistedTransition.toStatus, "completed")
         XCTAssertEqual(try XCTUnwrap(store.entries.first).notes, "keep me")
         XCTAssertEqual(sharedGame.title, "Unrelated pending edit")
     }
