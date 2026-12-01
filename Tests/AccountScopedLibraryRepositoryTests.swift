@@ -275,4 +275,46 @@ final class AccountScopedLibraryRepositoryTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<DBGame>()), 1)
     }
 
+
+    @MainActor
+    func testChangeStatusRollsBackStatusWhenHistoryEventWriteFails() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        context.insert(DBAccount(itchUserID: 505, username: "status-rollback"))
+        context.insert(DBGame(id: "rollback-game", title: "Rollback Game"))
+        try context.save()
+
+        let repository = try AccountScopedLibraryRepository(context: context, accountID: "itch:505")
+        let now = Date(timeIntervalSince1970: 1_800_000_800)
+        try repository.addEntryWithInitialStatus(
+            StoredAccountLibraryEntry(
+                gameID: "rollback-game", status: "playing", isFavorite: false, notes: "keep",
+                addedAt: now, updatedAt: now
+            ),
+            eventKey: "rollback-initial"
+        )
+        try repository.recordStatusEvent(
+            eventKey: "duplicate-transition",
+            gameID: "rollback-game",
+            fromStatus: nil,
+            toStatus: "paused"
+        )
+
+        XCTAssertThrowsError(try repository.changeStatus(
+            gameID: "rollback-game",
+            toStatus: "completed",
+            eventKey: "duplicate-transition",
+            at: now.addingTimeInterval(60)
+        ))
+
+        let unchanged = try XCTUnwrap(repository.loadEntries().first)
+        XCTAssertEqual(unchanged.status, "playing")
+        XCTAssertEqual(unchanged.notes, "keep")
+        XCTAssertEqual(unchanged.updatedAt, now)
+        XCTAssertEqual(
+            try repository.loadStatusEvents().map(\.eventKey).sorted(),
+            ["duplicate-transition", "rollback-initial"]
+        )
+    }
+
 }
