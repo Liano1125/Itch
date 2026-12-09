@@ -2,6 +2,15 @@
 
 一个基于 SwiftUI 的 iOS itch.io 第三方客户端。
 
+## AI 协作与项目同步（必读）
+
+- [AI_AGENT_START_HERE.md](AI_AGENT_START_HERE.md)：每次新对话/任务的强制同步入口。
+- [AGENTS.md](AGENTS.md)：AI 协作、数据库安全、PR/CI 和代码修改规则。
+- [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md)：唯一滚动项目状态。
+- [docs/PROJECT_HISTORY_AUDIT.md](docs/PROJECT_HISTORY_AUDIT.md)：跨对话历史、重大决策与防回退记录。
+
+任何 AI 在回答项目问题或修改代码前，必须先读取上述状态和规则，并核对 GitHub 当前分支、PR、commit 与 CI。文档不能代替实时证据。
+
 ## 当前功能
 
 - 发现：搜索游戏，并浏览 itch.io 的游戏分类页面
@@ -23,8 +32,8 @@
 
 ```bash
 xcodegen generate
-xcodebuild -project itchPocket.xcodeproj \
-  -scheme itchPocket \
+xcodebuild -project itchPocket.xcodeproj \\
+  -scheme itchPocket \\
   -destination 'generic/platform=iOS Simulator' build
 ```
 
@@ -33,16 +42,9 @@ xcodebuild -project itchPocket.xcodeproj \
 ```text
 Sources/
   App/
-    itchPocketApp.swift
   Views/
-    ContentView.swift
-    DiscoverView.swift
-    GameDetailView.swift
-    LibraryView.swift
-    ProfileView.swift
+  Models/
   Services/
-    ItchAPI.swift
-    ItchAuthService.swift
-    KeychainStore.swift
-    PKCE.swift
+Tests/
+docs/
 ```
